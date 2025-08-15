@@ -94,28 +94,34 @@ def export_results(results_df, format_type="csv"):
     elif format_type.lower() == "excel":
         # Export to Excel
         output = io.BytesIO()
-        with pd.ExcelWriter(output, engine='openpyxl') as writer:
-            results_df.to_excel(writer, sheet_name='Consolidation Results', index=False)
-            
-            # Add a summary sheet
-            summary_data = {
-                'Parameter': [
-                    'Maximum Degree of Consolidation (%)',
-                    'Final Settlement (mm)',
-                    'Final Excess Pore Pressure (kPa)',
-                    'Number of Data Points',
-                    'Time Range (years)'
-                ],
-                'Value': [
-                    f"{results_df.iloc[:, 2].max():.2f}",
-                    f"{results_df.iloc[:, 3].max():.2f}",
-                    f"{results_df.iloc[:, 4].min():.2f}",
-                    f"{len(results_df)}",
-                    f"0 - {results_df.iloc[:, 0].max():.2f}"
-                ]
-            }
-            summary_df = pd.DataFrame(summary_data)
-            summary_df.to_excel(writer, sheet_name='Summary', index=False)
+        try:
+            with pd.ExcelWriter(output, engine='openpyxl', mode='w') as writer:
+                results_df.to_excel(writer, sheet_name='Consolidation Results', index=False)
+                
+                # Add a summary sheet
+                summary_data = {
+                    'Parameter': [
+                        'Maximum Degree of Consolidation (%)',
+                        'Final Settlement (mm)',
+                        'Final Excess Pore Pressure (kPa)',
+                        'Number of Data Points',
+                        'Time Range (years)'
+                    ],
+                    'Value': [
+                        f"{results_df.iloc[:, 2].max():.2f}",
+                        f"{results_df.iloc[:, 3].max():.2f}",
+                        f"{results_df.iloc[:, 4].min():.2f}",
+                        f"{len(results_df)}",
+                        f"0 - {results_df.iloc[:, 0].max():.2f}"
+                    ]
+                }
+                summary_df = pd.DataFrame(summary_data)
+                summary_df.to_excel(writer, sheet_name='Summary', index=False)
+        except Exception as e:
+            # Fallback to CSV if Excel export fails
+            output = io.StringIO()
+            results_df.to_csv(output, index=False, float_format='%.6f')
+            return output.getvalue().encode('utf-8')
         
         output.seek(0)
         return output.getvalue()
